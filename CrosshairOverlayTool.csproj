@@ -10,7 +10,7 @@
     <AssemblyName>CrosshairOverlayTool</AssemblyName>
     <RootNamespace>CrosshairOverlayTool</RootNamespace>
     <Title>Crosshair Overlay Tool</Title>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
     <Authors>fn-design-eng</Authors>
     <Company>fn-design-eng</Company>
     <Product>Crosshair Overlay Tool</Product>
