@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
+    <AssemblyName>CrosshairOverlayTool</AssemblyName>
+    <RootNamespace>CrosshairOverlayTool</RootNamespace>
+    <Version>1.0.0</Version>
+    <FileVersion>1.0.0.0</FileVersion>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <InformationalVersion>1.0.0</InformationalVersion>
+    <Authors>fn-design-eng</Authors>
+    <Company>fn-design-eng</Company>
+    <Product>Crosshair Overlay Tool</Product>
+    <Description>Transparent crosshair overlay utility for Windows desktop.</Description>
+    <Copyright>Copyright (c) fn-design-eng</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="snapshots\**\*.cs" />
+  </ItemGroup>
+</Project>
