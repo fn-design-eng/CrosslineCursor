@@ -2,7 +2,8 @@ param(
     [ValidateSet("fdd")]
     [string[]]$Profiles = @("fdd"),
     [ValidateSet("win-x64")]
-    [string]$RuntimeIdentifier = "win-x64"
+    [string]$RuntimeIdentifier = "win-x64",
+    [string]$PrivacyRulesPath = (Join-Path $env:LOCALAPPDATA "CrosslineCursor\public-privacy-rules.json")
 )
 
 $ErrorActionPreference = "Stop"
@@ -13,6 +14,15 @@ $localDotnet = Join-Path $repoRoot ".tools\dotnet\dotnet.exe"
 $dotnet = if (Test-Path -LiteralPath $localDotnet) { $localDotnet } else { "dotnet" }
 
 [xml]$projectFile = Get-Content -LiteralPath $projectPath -Raw
+$targetFramework = [string]($projectFile.Project.PropertyGroup | ForEach-Object { $_.TargetFramework } | Where-Object { $_ } | Select-Object -First 1)
+if ($targetFramework -notmatch '^net(8|10)\.0-windows$') { throw "Unsupported desktop target framework." }
+$runtimeMajor = $Matches[1]
+$runtimeTfm = "net$runtimeMajor.0"
+$runtimeVersionPattern = "^$runtimeMajor\.0\.\d+$"
+$privacyScript = Join-Path $repoRoot "scripts\check_public_privacy.py"
+if (-not (Test-Path -LiteralPath $PrivacyRulesPath -PathType Leaf)) { throw "External privacy rules are required before packaging." }
+& python $privacyScript --rules $PrivacyRulesPath --git-repo $repoRoot --path $repoRoot
+if ($LASTEXITCODE -ne 0) { throw "Source/history privacy check failed; no package was created." }
 $releaseVersion = [string]($projectFile.Project.PropertyGroup |
     ForEach-Object { $_.Version } |
     Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
@@ -41,7 +51,8 @@ New-Item -ItemType Directory -Force -Path $distRoot | Out-Null
 $publishArgs = @("publish", $projectPath, "-c", "Release", "-r", $RuntimeIdentifier,
     "--self-contained", "false", "-o", $outputDirectory,
     "/p:UseAppHost=true", "/p:PublishSingleFile=false", "/p:PublishAot=false",
-    "/p:PublishTrimmed=false", "/p:DebugType=None", "/p:DebugSymbols=false")
+    "/p:PublishTrimmed=false", "/p:DebugType=None", "/p:DebugSymbols=false",
+    "/p:ContinuousIntegrationBuild=true", "/p:Deterministic=true", "/p:PathMap=$repoRoot=/_/src")
 & $dotnet @publishArgs
 if ($LASTEXITCODE -ne 0) { throw "FDD publish failed." }
 
@@ -54,9 +65,9 @@ $runtime = Get-Content -LiteralPath (Join-Path $outputDirectory "CrosshairOverla
 $frameworkNames = @($runtime.runtimeOptions.frameworks | ForEach-Object { $_.name })
 if ($null -ne $runtime.runtimeOptions.includedFrameworks -or
     (Compare-Object @("Microsoft.NETCore.App", "Microsoft.WindowsDesktop.App") $frameworkNames) -or
-    $runtime.runtimeOptions.tfm -ne "net10.0" -or
-    @($runtime.runtimeOptions.frameworks | Where-Object { $_.version -notmatch '^10\.0\.\d+$' }).Count -ne 0) {
-    throw "Output must require the external .NET Desktop Runtime 10. No ZIP was produced."
+    $runtime.runtimeOptions.tfm -ne $runtimeTfm -or
+    @($runtime.runtimeOptions.frameworks | Where-Object { $_.version -notmatch $runtimeVersionPattern }).Count -ne 0) {
+    throw "Output must require the external .NET Desktop Runtime $runtimeMajor. No ZIP was produced."
 }
 
 # Resolve the exact apphost package used by this SDK rather than assuming a cache version.
@@ -76,8 +87,8 @@ $hostPackageId = if ($pack.NuGetPackageId) { $pack.NuGetPackageId } else {
 $hostPackageVersion = if ($pack.NuGetPackageVersion) { $pack.NuGetPackageVersion } else {
     Split-Path -Leaf $pack.PackageDirectory
 }
-if ($hostPackageId -ne "Microsoft.NETCore.App.Host.win-x64" -or $hostPackageVersion -notmatch '^10\.0\.\d+$') {
-    throw "Expected the stable .NET 10 win-x64 apphost package."
+if ($hostPackageId -ne "Microsoft.NETCore.App.Host.win-x64" -or $hostPackageVersion -notmatch $runtimeVersionPattern) {
+    throw "Expected the stable .NET $runtimeMajor win-x64 apphost package."
 }
 $licenseSource = Join-Path $pack.PackageDirectory "LICENSE.TXT"
 $noticesSource = Join-Path $pack.PackageDirectory "THIRD-PARTY-NOTICES.TXT"
@@ -149,8 +160,12 @@ Copy-Item -LiteralPath $noticesSource -Destination (Join-Path $licensesDirectory
     thirdPartyNoticesSha256 = (Get-FileHash -LiteralPath $noticesSource -Algorithm SHA256).Hash
 } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $licensesDirectory "apphost-package.json") -Encoding UTF8
 
+& python $privacyScript --rules $PrivacyRulesPath --git-repo $repoRoot --path $outputDirectory
+if ($LASTEXITCODE -ne 0) { throw "Distribution privacy check failed; no ZIP was created." }
 Compress-Archive -LiteralPath @(Get-ChildItem -LiteralPath $outputDirectory | ForEach-Object FullName) -DestinationPath $zipPath -CompressionLevel Optimal
+& python $privacyScript --rules $PrivacyRulesPath --git-repo $repoRoot --path $zipPath
+if ($LASTEXITCODE -ne 0) { throw "Archive privacy check failed; this ZIP must not be published." }
 $zipHash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
 "$zipHash  $artifactName.zip" | Set-Content -LiteralPath $checksumPath -Encoding ASCII
-Write-Output "Release: v$releaseVersion (FDD only; external .NET Desktop Runtime 10 x64 required)"
+Write-Output "Release: v$releaseVersion (FDD only; external .NET Desktop Runtime $runtimeMajor x64 required)"
 Get-Item -LiteralPath $outputDirectory, $zipPath, $checksumPath | Select-Object Name, Length

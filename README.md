@@ -44,7 +44,7 @@ Windows のマウスカーソル位置に追従する、透明・クリック透
 
 ## 開発と配布
 
-Windows と .NET SDK 10 を使用します。`global.json` により、インストール済みの安定版 10.0 系 SDK を選択します。
+Windows、.NET SDK 10、Python 3.10 以降を使用します。Python はビルド補助ツールで使用します。アプリの実行には不要です。`global.json` により、インストール済みの安定版 10.0 系 SDK を選択します。
 
 ```powershell
 dotnet build .\CrosshairOverlayTool.csproj -c Release
@@ -53,6 +53,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\Publish-Distributions.ps1
 ```
 
 配布スクリプトは FDD のみを生成し、ライセンス・第三者通知・必要ランタイムの案内を ZIP に含めます。同じ版が存在する場合は上書きせず停止します。詳細は [DISTRIBUTION.md](DISTRIBUTION.md) を参照してください。
+
 
 ## ライセンス
 
