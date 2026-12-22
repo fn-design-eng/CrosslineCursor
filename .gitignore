@@ -18,3 +18,7 @@ snapshots/
 
 # Test results
 TestResults/
+
+# Local Python privacy-check bytecode
+__pycache__/
+*.py[cod]

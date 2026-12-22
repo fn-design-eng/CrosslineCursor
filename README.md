@@ -6,8 +6,10 @@ Windows のマウスカーソル位置に追従する、透明・クリック透
 
 公式配布は **Windows x64 用 FDD 版のみ**です。.NET ランタイムは同梱しません。自己完結版・単一ファイル版は配布しません。
 
+このソースは .NET 8 向け互換版 v1.0.3 です。現行版 v1.0.4 は .NET Desktop Runtime 10 x64 が必要です。v1.0.4 の次回更新時に、この互換版の公開を停止する予定です。
+
 1. **Microsoft .NET Desktop Runtime 8 の x64 版（最新の 8.0.x）を別途インストール**してください。[Microsoft 公式ダウンロード](https://dotnet.microsoft.com/en-us/download/dotnet/8.0) の「.NET Desktop Runtime」から取得します。
-2. [Releases](https://github.com/fn-design-eng/CrosslineCursor/releases/latest) から `CrosshairOverlayTool-v<バージョン>-win-x64-fdd.zip` を取得します。
+2. [v1.0.3 の配布ページ](https://github.com/fn-design-eng/CrosslineCursor/releases/tag/v1.0.3) から `CrosshairOverlayTool-v1.0.3-win-x64-fdd.zip` を取得します。
 3. ZIP をフォルダごと展開し、`CrosshairOverlayTool.exe` を起動します。EXE だけを移動しないでください。
 
 通常の「.NET Runtime」だけでは WinForms 用コンポーネントが不足します。実行に SDK は不要です。ランタイムの自動ダウンロード・自動インストールは行いません。
@@ -39,7 +41,7 @@ Windows のマウスカーソル位置に追従する、透明・クリック透
 
 ## 開発と配布
 
-Windows と .NET SDK 8 以降を使用します。
+Windows、.NET SDK 10、Python 3.10 以降を使用します。SDK 10 で .NET 8 向けにビルドします。Python はビルド補助ツールで使用し、アプリ実行には不要です。
 
 ```powershell
 dotnet build .\CrosshairOverlayTool.csproj -c Release
@@ -48,6 +50,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\Publish-Distributions.ps1
 ```
 
 配布スクリプトは FDD のみを生成し、ライセンス・第三者通知・必要ランタイムの案内を ZIP に含めます。同じ版が存在する場合は上書きせず停止します。詳細は [DISTRIBUTION.md](DISTRIBUTION.md) を参照してください。
+
 
 ## ライセンス
 

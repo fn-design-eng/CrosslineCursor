@@ -1,58 +1,55 @@
-# 配布方針
+# 配布手順
 
-公式成果物は **FDD（Framework-Dependent Deployment）の Windows x64 版のみ**とします。.NET ランタイム、ランタイムのインストーラー、自動インストール機能を同梱しません。SCD・single-file は生成・公開しません。
+公式配布は Windows x64 用の FDD ZIP です。ランタイムやインストーラーを同梱せず、自動インストールも行いません。
 
 ## 必要環境
 
-**Microsoft .NET Desktop Runtime 8 の x64 版（最新の 8.0.x）の外部インストールが必須**です。通常の .NET Runtime のみでは不足します。SDK は実行には不要です。
+この版の実行には **Microsoft .NET Desktop Runtime 8 x64 の外部インストールが必要**です。[Microsoft 公式ダウンロード](https://dotnet.microsoft.com/en-us/download/dotnet/8.0)の「.NET Desktop Runtime」から取得してください。通常の .NET Runtime のみでは不足します。実行に SDK や Python は不要です。
 
-[Microsoft 公式ダウンロード](https://dotnet.microsoft.com/en-us/download/dotnet/8.0) の「.NET Desktop Runtime」を案内します。
+| 版 | 必要ランタイム |
+| --- | --- |
+| v1.0.4 | .NET Desktop Runtime 10 x64 |
+| v1.0.3 | .NET Desktop Runtime 8 x64 |
 
-## 配布コマンド
+v1.0.3 は互換版として提供します。v1.0.4 の次回更新時に公開停止予定です。
 
-Windows と .NET SDK 8 以降で実行します。
+## ビルド
+
+Windows、.NET SDK 10、Python 3.10 以降を使用します。`global.json` は安定版 10.0 系 SDK を選択します。
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\Publish-Distributions.ps1
 ```
 
-互換性のため `-Profiles fdd` も受け付けますが、その他の形式は拒否します。同名の出力が既にある場合は上書きせず停止します。
+`-Profiles fdd` も指定できます。同名の出力が存在する場合、処理は停止します。
 
-処理内容:
-
-1. `--self-contained false`、`PublishSingleFile=false` で発行し、ランタイムを含まないことを確認。
-2. アプリの `LICENSE`、`README.md`、`THIRD-PARTY-NOTICES.md` を同梱。
-3. MSBuild の `ResolvedAppHostPack` から実際の apphost を特定し、そのライセンス・第三者通知・出典情報を `licenses` に同梱。取得できない場合は停止。
-4. ZIP と SHA-256 チェックサムを生成。
-
-出力例:
+出力先:
 
 - `dist\CrosshairOverlayTool-v1.0.3-win-x64-fdd\`
 - `dist\CrosshairOverlayTool-v1.0.3-win-x64-fdd.zip`
 - `dist\CrosshairOverlayTool-v1.0.3-win-x64-fdd.zip.sha256`
 
-EXE 単体では配布せず、DLL とライセンスを含む ZIP 一式を使用します。過去にローカルで作成した SCD 等は Git 管理外のまま保持し、公開しません。
+配布スクリプトは FDD の構成と必要ランタイムを確認し、アプリ・起動用コードのライセンスと案内文書を同梱します。`DebugType=None`、`DebugSymbols=false`、決定的ビルド、`PathMap` を使用します。
 
-## バージョンと GitHub Release
+## ローカル設定
 
-- バージョンの管理元は `CrosshairOverlayTool.csproj` の `<Version>` です。
-- `v1.0.3` は Public 公開とライセンス・FDD 限定配布の整備版です。`v1.0.2` からアプリ機能は変更していません。
-- 既存の成果物は保持し、新しい版として作成します。
-- 公開コミットを確定後にビルドし、製品バージョン内のコミット ID と一致することを確認します。検証後、同じコミットに注釈付きタグを付けます。
-- GitHub Release には FDD ZIP とその SHA-256 のみを添付します。GitHub が自動生成するソースアーカイブはアプリの実行用成果物ではありません。
-- 開発版は `MAJOR.MINOR.PATCH-dev.N` で正式版と区別します。
+ビルド補助ツールの設定ファイルを `%LocalAppData%\CrosslineCursor\public-privacy-rules.json` に用意してください。`forbidden_literals` と `permitted_emails` に、それぞれ検査項目と許可アドレスの配列を指定します。設定ファイルはリポジトリ外で管理します。`-PrivacyRulesPath` で別のファイルも指定できます。
 
-## 更新と検証
+設定の不備や検査エラーがある場合は処理を停止します。検査は履歴、ソース、出力フォルダ、ZIP に適用されます。
 
-起動中の旧版を終了してから、新しいフォルダの EXE を起動します。設定とスタートアップ登録名は版をまたいで共有します。配布物生成だけではユーザー設定やスタートアップ登録を変更しません。
+## 配布
+
+バージョンの管理元は `CrosshairOverlayTool.csproj` の `<Version>` です。コミットを確定してビルドし、製品バージョン内のコミット ID とタグの対応を確認します。
+
+GitHub Release には FDD ZIP と SHA-256 を添付し、必要ランタイムと起動方法を案内します。ZIP を取得してチェックサム、版番号、内容を確認してください。GitHub が自動生成するソースアーカイブは開発用です。
+
+## 更新と確認
+
+起動中の旧版を終了し、新しいフォルダの EXE を起動します。DLL とライセンス文書を同じフォルダに保持してください。設定ファイルとスタートアップ登録名は版をまたいで共通です。
 
 ```powershell
 dotnet run --project .\tests\InputRegression\InputRegression.csproj -c Release
 Get-FileHash .\dist\CrosshairOverlayTool-v1.0.3-win-x64-fdd.zip -Algorithm SHA256
 ```
 
-回帰テスト、ビルド、バージョン・FDD 内容・ライセンス同梱・ZIP の整合性を確認します。実機での入力や表示の確認とは区別します。
-
-アプリは [MIT License](LICENSE) です。第三者の条件は [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) と ZIP 内の `licenses` を参照してください。
-
-未署名で、グローバル入力監視・最前面表示を利用するため、セキュリティ製品に警告される可能性があります。FDD にしても誤検知がなくなる保証はありません。
+アプリは [MIT License](LICENSE) です。第三者コンポーネントの条件は [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) と ZIP 内の `licenses` を参照してください。未署名のため、セキュリティ製品に警告される場合があります。
